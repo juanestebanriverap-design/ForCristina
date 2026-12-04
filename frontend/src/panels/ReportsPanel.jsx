@@ -120,6 +120,39 @@ export default function ReportsPanel() {
               ) : (
                 <p className="muted">No hay ventas en esta fecha.</p>
               )}
+
+              <h4>Ganancia neta diaria por producto</h4>
+              <p className="muted">
+                Se calcula restando el costo FIFO de cada producto vendido; no incluye gastos operativos.
+              </p>
+              {daily.profitByProduct?.length ? (
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Producto</th>
+                      <th style={{ width: 80 }}>Cant.</th>
+                      <th style={{ width: 150 }}>Ingresos</th>
+                      <th style={{ width: 150 }}>Costo FIFO</th>
+                      <th style={{ width: 170 }}>Ganancia neta</th>
+                      <th style={{ width: 100 }}>Margen</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {daily.profitByProduct.map((product) => (
+                      <tr key={product.id}>
+                        <td>{product.name}</td>
+                        <td>{product.qty}</td>
+                        <td>{money(product.revenue)}</td>
+                        <td>{money(product.cost)}</td>
+                        <td>{money(product.net_profit ?? product.gross_profit)}</td>
+                        <td>{product.net_profit_pct ?? product.gross_profit_pct}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <p className="muted">No hay ventas de productos en esta fecha.</p>
+              )}
             </>
           )}
         </section>

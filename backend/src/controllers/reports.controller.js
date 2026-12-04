@@ -32,9 +32,15 @@ export async function dailyReport(req, res) {
   );
   const grossProfit = grossProfitResult.rows[0];
 
-  const topProductsResult = await query(
+  const productsResult = await query(
       `
-      SELECT p.id, p.name, SUM(si.quantity) AS qty
+      SELECT
+        p.id,
+        p.name,
+        SUM(si.quantity) AS qty,
+        SUM(si.subtotal) AS revenue,
+        SUM(si.total_cost) AS cost,
+        SUM(si.subtotal - si.total_cost) AS gross_profit
       FROM sale_items si
       JOIN sales s
         ON s.id = si.sale_id
@@ -45,12 +51,32 @@ export async function dailyReport(req, res) {
       WHERE si.tenant_id = $1
         AND s.sale_date::date = $2::date
       GROUP BY p.id, p.name
-      ORDER BY qty DESC
-      LIMIT 10
+      ORDER BY gross_profit DESC, qty DESC
       `,
       [tenantId, date]
   );
-  const topProducts = topProductsResult.rows;
+  const profitByProduct = productsResult.rows.map((row) => {
+    const revenue = Number(row.revenue || 0);
+    const cost = Number(row.cost || 0);
+    const grossProfit = Number(row.gross_profit || 0);
+    const profitPct = revenue > 0 ? (grossProfit / revenue) * 100 : 0;
+
+    return {
+      id: row.id,
+      name: row.name,
+      qty: Number(row.qty || 0),
+      revenue,
+      cost,
+      gross_profit: grossProfit,
+      gross_profit_pct: Number(profitPct.toFixed(2)),
+      net_profit: grossProfit,
+      net_profit_pct: Number(profitPct.toFixed(2)),
+    };
+  });
+  const topProducts = [...profitByProduct]
+    .sort((left, right) => right.qty - left.qty)
+    .slice(0, 10)
+    .map(({ id, name, qty }) => ({ id, name, qty }));
 
   res.json({
     date,
@@ -64,6 +90,7 @@ export async function dailyReport(req, res) {
       name: r.name,
       qty: Number(r.qty || 0),
     })),
+    profitByProduct,
   });
 }
 
